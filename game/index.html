@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glassreed Ledger — a tide-clock fishing day</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; background: #0b1620; overflow: hidden;
+    font-family: Georgia, 'Times New Roman', serif; color: #f3ead2; }
+  #stage { position: relative; width: 1280px; height: 720px; margin: 0 auto;
+    transform-origin: top center; }
+  canvas#lake { position: absolute; inset: 0; display: block; }
+  .panel { background: rgba(16,34,44,.88); border: 1px solid rgba(214,188,130,.55);
+    border-radius: 12px; box-shadow: 0 8px 30px rgba(0,0,0,.45); }
+  /* ---- top HUD bar ---- */
+  #hud { position: absolute; top: 10px; left: 12px; right: 12px; height: 54px;
+    display: flex; align-items: center; gap: 14px; padding: 6px 16px; z-index: 5; }
+  #hud .title { font-size: 21px; letter-spacing: .06em; color: #ffe9b0; white-space: nowrap; }
+  #hud .title small { display: block; font-size: 10px; letter-spacing: .28em;
+    color: #b9d3c8; text-transform: uppercase; }
+  .stat { text-align: center; min-width: 74px; }
+  .stat b { display: block; font-size: 19px; color: #fff6dd; line-height: 1.05; }
+  .stat span { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: #a9c6bb; }
+  .stat.gold b { color: #ffd968; }
+  #quest { flex: 1; font-size: 13.5px; color: #d9ecd9; line-height: 1.25;
+    border-left: 1px solid rgba(214,188,130,.4); padding-left: 14px; }
+  #quest b { color: #ffe9b0; }
+  .hbtn { font-family: inherit; font-size: 13px; cursor: pointer; color: #f3ead2;
+    background: rgba(46,84,94,.9); border: 1px solid rgba(214,188,130,.6);
+    border-radius: 8px; padding: 7px 11px; }
+  .hbtn:hover { background: rgba(70,116,122,.95); }
+  /* ---- bottom action bar ---- */
+  #bar { position: absolute; left: 12px; right: 12px; bottom: 10px; height: 86px;
+    display: flex; align-items: center; gap: 16px; padding: 10px 18px; z-index: 5; }
+  #prompt { flex: 1; font-size: 17px; line-height: 1.35; color: #fdf6e0; }
+  #prompt small { display: block; font-size: 12.5px; color: #b9d3c8; }
+  #prompt .warn { color: #ff9d7a; font-weight: bold; }
+  .meterwrap { width: 300px; }
+  .meterwrap label { font-size: 10px; letter-spacing: .2em; text-transform: uppercase;
+    color: #a9c6bb; display: flex; justify-content: space-between; }
+  .meter { height: 16px; border-radius: 8px; margin-top: 3px; position: relative;
+    background: rgba(0,0,0,.5); border: 1px solid rgba(214,188,130,.5); overflow: hidden; }
+  .meter > i { position: absolute; left: 0; top: 0; bottom: 0; width: 0%;
+    background: linear-gradient(90deg,#57b98a,#ffd968 70%,#ff7a59); transition: width .05s linear; }
+  .meter .sweet { position: absolute; top: 0; bottom: 0; background: rgba(255,255,255,.28);
+    border-left: 1px dashed #fff; border-right: 1px dashed #fff; }
+  #castbtn { font-family: inherit; font-size: 18px; letter-spacing: .04em; cursor: pointer;
+    color: #2a1d08; background: linear-gradient(180deg,#ffe9a8,#e8b64c);
+    border: 1px solid #a97c22; border-radius: 12px; padding: 16px 26px; min-width: 196px;
+    box-shadow: 0 4px 14px rgba(0,0,0,.4); user-select: none; }
+  #castbtn:active, #castbtn.held { filter: brightness(1.12); transform: translateY(1px); }
+  #castbtn:disabled { filter: grayscale(.7) brightness(.75); cursor: default; }
+  #gearline { font-size: 12.5px; color: #cfe3d4; white-space: nowrap; line-height: 1.5; }
+  #gearline b { color: #ffe9b0; }
+  /* ---- overlays: journal, shop, ledger, help, summary ---- */
+  .overlay { position: absolute; inset: 74px 60px 106px 60px; z-index: 8; padding: 13px 24px;
+    display: none; flex-direction: column; }
+  .overlay.open { display: flex; }
+  .overlay h2 { font-size: 26px; color: #ffe9b0; letter-spacing: .05em; }
+  .overlay h2 small { font-size: 13px; color: #b9d3c8; letter-spacing: .12em; margin-left: 10px; }
+  .overlay .close { position: absolute; top: 14px; right: 16px; }
+  .cols { display: flex; gap: 22px; flex: 1; min-height: 0; margin-top: 8px; }
+  .col { flex: 1; min-width: 0; overflow: hidden; }
+  .col h3 { font-size: 13px; letter-spacing: .22em; text-transform: uppercase;
+    color: #a9c6bb; margin-bottom: 8px; }
+  /* species journal grid */
+  #speciesgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+  .sp { background: rgba(255,255,255,.05); border: 1px solid rgba(214,188,130,.28);
+    border-radius: 9px; padding: 6px 9px; font-size: 12px; line-height: 1.3; }
+  .sp .nm { font-size: 13.5px; color: #fdf6e0; }
+  .sp .rar { float: right; font-size: 10px; letter-spacing: .12em; text-transform: uppercase; }
+  .sp.unknown { opacity: .45; }
+  .sp.unknown .nm { color: #9db8ad; }
+  .rar-common { color: #b9d3c8; } .rar-uncommon { color: #7fd8a4; }
+  .rar-rare { color: #7fc4e8; } .rar-epic { color: #d8a4f0; } .rar-legendary { color: #ffd968; }
+  /* ledger rows */
+  .row { display: flex; justify-content: space-between; font-size: 14px; padding: 4px 2px;
+    border-bottom: 1px dotted rgba(214,188,130,.3); }
+  .row .v { color: #ffd968; }
+  .row.total { font-size: 17px; border-bottom: none; border-top: 2px solid rgba(214,188,130,.6);
+    margin-top: 6px; padding-top: 8px; }
+  .row.total .v { font-weight: bold; }
+  /* shop cards */
+  #shopgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .item { background: rgba(255,255,255,.05); border: 1px solid rgba(214,188,130,.35);
+    border-radius: 10px; padding: 5px 10px; font-size: 11px; line-height: 1.28; }
+  .item .nm { font-size: 13.5px; color: #ffe9b0; }
+  .item .tier { color: #a9c6bb; font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; }
+  .item button { margin-top: 4px; width: 100%; font-family: inherit; font-size: 12.5px;
+    cursor: pointer; border-radius: 8px; padding: 3px; color: #2a1d08;
+    background: linear-gradient(180deg,#ffe9a8,#e8b64c); border: 1px solid #a97c22; }
+  .item button:disabled { background: rgba(255,255,255,.12); color: #8fa89c;
+    border-color: rgba(214,188,130,.25); cursor: default; }
+  .item.owned { border-color: rgba(127,216,164,.7); }
+  /* catch card + toast */
+  #catchcard { position: absolute; left: 50%; top: 128px; transform: translateX(-50%);
+    z-index: 7; padding: 14px 30px 16px; text-align: center; display: none; min-width: 380px; }
+  #catchcard.open { display: block; }
+  #catchcard .big { font-size: 30px; color: #ffe9b0; }
+  #catchcard .sub { font-size: 15px; color: #d9ecd9; margin-top: 2px; }
+  #catchcard .val { font-size: 19px; color: #ffd968; margin-top: 4px; }
+  #toast { position: absolute; left: 50%; bottom: 112px; transform: translateX(-50%);
+    z-index: 9; padding: 9px 22px; font-size: 16px; display: none; white-space: nowrap; }
+  #toast.open { display: block; }
+  #helpbody { font-size: 15.5px; line-height: 1.65; columns: 2; column-gap: 44px; margin-top: 10px; }
+  #helpbody b { color: #ffe9b0; }
+  .bigbtn { font-family: inherit; font-size: 17px; cursor: pointer; color: #2a1d08;
+    background: linear-gradient(180deg,#ffe9a8,#e8b64c); border: 1px solid #a97c22;
+    border-radius: 11px; padding: 12px 30px; align-self: center; margin-top: 14px; }
+  #summarybody { font-size: 17px; line-height: 1.7; margin-top: 8px; }
+  #summarybody b { color: #ffd968; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <canvas id="lake" width="1280" height="720"></canvas>
+
+  <div id="hud" class="panel">
+    <div class="title">Glassreed Ledger<small>tide-clock fishing</small></div>
+    <div class="stat gold"><b id="h-coins">0</b><span>coins</span></div>
+    <div class="stat"><b id="h-catch">0</b><span>caught today</span></div>
+    <div class="stat"><b id="h-day">Day 1</b><span id="h-clock">06:00 dawn</span></div>
+    <div class="stat"><b id="h-weather">Clear</b><span>weather</span></div>
+    <div id="quest"></div>
+    <button class="hbtn" id="btn-journal">Journal [J]</button>
+    <button class="hbtn" id="btn-shop">Shop [B]</button>
+    <button class="hbtn" id="btn-help">Help [H]</button>
+    <button class="hbtn" id="btn-mute">Sound [M]</button>
+  </div>
+
+  <div id="bar" class="panel">
+    <div id="prompt"></div>
+    <div class="meterwrap" id="meterwrap">
+      <label><span id="meter-name">cast power</span><span id="meter-val"></span></label>
+      <div class="meter"><div class="sweet" id="meter-sweet"></div><i id="meter-fill"></i></div>
+      <label style="margin-top:5px"><span id="meter2-name"></span><span id="meter2-val"></span></label>
+      <div class="meter" id="meter2" style="height:11px"><i id="meter2-fill"></i></div>
+    </div>
+    <div id="gearline"></div>
+    <button id="castbtn">Hold to cast</button>
+  </div>
+
+  <div id="catchcard" class="panel"></div>
+  <div id="toast" class="panel"></div>
+
+  <section class="overlay panel" id="ov-journal">
+    <h2>Species Journal <small id="journal-sub"></small></h2>
+    <button class="hbtn close" data-close>Close [Esc]</button>
+    <div class="cols">
+      <div class="col" style="flex:1.55"><h3>18 species of the glassreed lake</h3>
+        <div id="speciesgrid"></div></div>
+      <div class="col"><h3>Today's ledger — what the day is worth</h3>
+        <div id="ledger"></div></div>
+    </div>
+  </section>
+
+  <section class="overlay panel" id="ov-shop">
+    <h2>Reedside Tackle Shop <small id="shop-sub"></small></h2>
+    <button class="hbtn close" data-close>Close [Esc]</button>
+    <div class="cols">
+      <div class="col" style="flex:1.9"><h3>Gear — better kit, braver water</h3>
+        <div id="shopgrid"></div></div>
+      <div class="col"><h3>Creel &amp; day summary</h3><div id="shopledger"></div>
+        <button class="bigbtn" id="btn-sell" style="width:100%">Sell whole creel</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="overlay panel" id="ov-help">
+    <h2>How to fish the Glassreed</h2>
+    <button class="hbtn close" data-close>Close [Esc]</button>
+    <div id="helpbody">
+      <p><b>Cast.</b> Hold <b>Space</b> or the cast button: the power meter sweeps.
+      Release inside the pale sweet band for a clean arc. Where the bobber lands
+      matters — <b>shallows</b> near the pier, the <b>reed beds</b> mid-lake, and the
+      dark <b>deep channel</b> far out each hold different species.</p>
+      <p><b>Hook.</b> Wait for the bobber to dip and the <b>!</b> to flash, then tap
+      Space / click fast. Strike at ripples and you spook the fish; wait too long
+      and it spits the bait.</p>
+      <p><b>Fight.</b> Hold to reel, but when the fish <b>surges</b> (line sings, water
+      boils) let go or the tension meter snaps your line. Tire the fish out, then
+      reel it to the pier. Bigger fish surge harder and longer.</p>
+      <p><b>The day.</b> Every cast turns the tide-clock. Dawn and dusk bite best;
+      rain stirs the shallows, fog favours the deep, wind pushes your cast.
+      A lantern opens the night bite. At 22:00 the ledger closes — sell the creel,
+      fill the day's order, upgrade, and fish a harder tomorrow.</p>
+      <p><b>Keys.</b> Space cast/hook/reel · J journal · B shop · H help ·
+      M mute · P pause · Esc close · 1–4 switch bait in the shop.</p>
+    </div>
+  </section>
+
+  <section class="overlay panel" id="ov-summary">
+    <h2 id="summary-title">Day's ledger closed</h2>
+    <div id="summarybody"></div>
+    <button class="bigbtn" id="btn-nextday">Start next day</button>
+  </section>
+</div>
+<script src="src/species.js"></script>
+<script src="src/audio.js"></script>
+<script src="src/render.js"></script>
+<script src="src/game.js"></script>
+</body>
+</html>
