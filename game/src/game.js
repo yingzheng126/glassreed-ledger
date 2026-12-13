@@ -316,12 +316,13 @@ function renderJournal() {
     ' fish lifetime · day ' + S.day;
   $('speciesgrid').innerHTML = SPECIES.map(sp => {
     const j = S.journal[sp.id];
-    if (!j) return '<div class="sp unknown"><span class="rar rar-' + sp.rar + '">' +
-      RARITY_LABEL[sp.rar] + '</span><div class="nm">? ? ?</div>' +
+    const col = 'hsl(' + sp.hue + ',62%,58%)';
+    if (!j) return '<div class="sp unknown" style="--c:' + col + '"><span class="rar rar-' + sp.rar + '">' +
+      RARITY_LABEL[sp.rar] + '</span><div class="nm"><span class="fish">≈</span>? ? ?</div>' +
       ZONES.find(z => z.id === sp.zone).name + ' · ' + sp.hours[0] + ':00–' + sp.hours[1] + ':00' +
       (sp.wx ? ' · loves ' + sp.wx : '') + '</div>';
-    return '<div class="sp"><span class="rar rar-' + sp.rar + '">' + RARITY_LABEL[sp.rar] +
-      '</span><div class="nm">' + sp.name + '</div>×' + j.count +
+    return '<div class="sp" style="--c:' + col + '"><span class="rar rar-' + sp.rar + '">' + RARITY_LABEL[sp.rar] +
+      '</span><div class="nm"><span class="fish">≋</span>' + sp.name + '</div>×' + j.count +
       ' · best ' + j.bestKg.toFixed(2) + ' kg<br>' + sp.price + ' coins/kg · ' +
       ZONES.find(z => z.id === sp.zone).name + '</div>';
   }).join('');
@@ -334,7 +335,8 @@ function shopItemHTML(kind, idx, item, owned, equipped) {
   else if (owned) btn = '<button data-buy="' + kind + ':' + idx + '">Equip</button>';
   else btn = '<button data-buy="' + kind + ':' + idx + '"' + (afford ? '' : ' disabled') +
              '>Buy · ' + item.price + ' coins</button>';
-  return '<div class="item' + (equipped ? ' owned' : '') + '">' +
+  const ic = { rod:'⌒', bait:'●', line:'∿', extra:'🏮' }[kind] || '✦';
+  return '<div class="item' + (equipped ? ' owned' : '') + '"><span class="ic">' + ic + '</span>' +
     '<div class="tier">' + kind + (equipped ? ' · in use' : owned ? ' · owned' : '') + '</div>' +
     '<div class="nm">' + item.name + '</div>' + item.blurb + btn + '</div>';
 }
@@ -606,7 +608,7 @@ function seedRichDay() {
 function applyScene(name) {
   seedRichDay(); seedShadows();
   if (name === 'cast') {
-    S.hour = 7.1; S.mode = 'charging'; S.power = 0.69; S.holding = true;
+    S.hour = 6.85; S.mode = 'charging'; S.power = 0.69; S.holding = true;
     S.rodAngle = lerp(-0.45, -1.25, S.power); S.rodBend = S.power * 0.8;
     S.preview = castPreview(S.power).pts;
     setPrompt('Charging the cast… release in the pale band.' +
@@ -617,13 +619,13 @@ function applyScene(name) {
     $('meter2-fill').style.width = '43%';
     $('meter2-val').textContent = 'day ' + S.dayValue + ' coins';
   } else if (name === 'fight') {
-    S.hour = 18.6; S.weather = 'fog';
+    S.hour = 18.8; S.weather = 'clear';
     const sp = speciesById('sturgeon');
     S.mode = 'fight'; S.holding = true;
-    S.fight = { sp, kg: 9.8, cm: 128, value: 1176, x: 905, dist: 38, maxDist: 52,
+    S.fight = { sp, kg: 9.8, cm: 128, value: 1176, x: 862, dist: 38, maxDist: 52,
       tension: 0.88, stamina: 0.62, maxStamina: 1.4, surging: true,
-      surgeAt: 0, surgeUntil: performance.now() + 60000, lift: 0.85, len: 172 };
-    S.lineTo = { x: 905 - 172 * 0.46, y: WATER_Y - 12 };
+      surgeAt: 0, surgeUntil: performance.now() + 60000, lift: 1.0, len: 208 };
+    S.lineTo = { x: 862 - 208 * 0.44, y: WATER_Y - 52 };
     S.rodBend = 1.1; S.rodAngle = -0.97;
     setPrompt('<span class="warn">SURGE! Let go of the reel!</span>' +
       '<small>Old Cartographer, 9.8 kg — holding now snaps the Braided Reedline.</small>');
@@ -635,9 +637,9 @@ function applyScene(name) {
     $('meter2-fill').style.width = '44%';
     $('meter2-val').textContent = '38 m out';
   } else if (name === 'journal') {
-    S.hour = 19.2; S.mode = 'idle'; idlePrompt(); openOverlay('ov-journal');
+    S.hour = 19.05; S.mode = 'idle'; idlePrompt(); openOverlay('ov-journal');
   } else if (name === 'shop') {
-    S.hour = 19.4; S.mode = 'idle'; idlePrompt(); openOverlay('ov-shop');
+    S.hour = 19.15; S.mode = 'idle'; idlePrompt(); openOverlay('ov-shop');
   }
   refreshHUD();
 }

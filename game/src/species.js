@@ -29,7 +29,7 @@ const SPECIES = [
   { id:'trout',    name:'Mist Trout',     rar:'rare',      zone:'deep',     hue:190, fin:330, shape:'slim',  w:[0.6,3.2],   price:74,  fight:0.62, hours:[5,9],   wx:'fog',  note:'Only shows itself in fog.' },
   { id:'char',     name:'Ember Char',     rar:'rare',      zone:'deep',     hue:220, fin:15,  shape:'slim',  w:[0.8,4.0],   price:86,  fight:0.7,  hours:[17,22], wx:null,   note:'Cold-water fish, hot belly.' },
   { id:'eel',      name:'Lantern Eel',    rar:'rare',      zone:'deep',     hue:160, fin:90,  shape:'long',  w:[0.7,3.8],   price:92,  fight:0.66, hours:[20,23], wx:null,   note:'Glows faintly; needs lantern light.' },
-  { id:'sturgeon', name:'Old Cartographer', rar:'epic',    zone:'deep',     hue:230, fin:210, shape:'long',  w:[4,14],      price:120, fight:0.85, hours:[6,22],  wx:'wind', note:'Its back is mapped with scutes.' },
+  { id:'sturgeon', name:'Old Cartographer', rar:'epic',    zone:'deep',     hue:212, fin:196, shape:'long',  w:[4,14],      price:120, fight:0.85, hours:[6,22],  wx:'wind', note:'Its back is mapped with scutes.' },
   { id:'koi',      name:'Moon Koi',       rar:'epic',      zone:'reeds',    hue:350, fin:20,  shape:'round', w:[1,5],       price:150, fight:0.6,  hours:[19,23], wx:'clear',note:'White as a coin of moonlight.' },
   { id:'walleye',  name:'Glass Walleye',  rar:'epic',      zone:'deep',     hue:150, fin:120, shape:'slim',  w:[1.2,6],     price:132, fight:0.78, hours:[18,23], wx:'fog',  note:'Eyes like polished lake glass.' },
   { id:'queen',    name:'Reed Queen',     rar:'legendary', zone:'deep',     hue:285, fin:320, shape:'deep',  w:[3,11],      price:260, fight:0.95, hours:[5,8],   wx:'fog',  note:'Dawn, fog, deep water. Then pray.' },
